@@ -1,8 +1,8 @@
 # MIUI 的真正系统文件管理
 
-一个极小的 Android 跳转应用，用来打开被 MIUI/HyperOS 桌面隐藏的系统文件管理器，也就是 Android 原生的 DocumentsUI。
+一个 12kb 的 Android 跳转应用，用来打开被 MIUI/HyperOS 桌面隐藏的系统文件管理器， Android 原生的 DocumentsUI。
 
-它不是完整文件管理器，也不替换小米文件管理。它只做一件事：启动系统内置的 `com.google.android.documentsui`。
+打开它只做一件事：启动系统内置的 `com.google.android.documentsui`。
 
 ## 适用场景
 
@@ -13,8 +13,6 @@
 
 本应用不申请任何 Android 权限。
 
-它不读取文件、不写入文件、不访问网络、不访问照片、不访问通讯录。点击图标后，会直接跳转到系统 DocumentsUI，然后自身退出。
-
 ## 目标组件
 
 ```text
@@ -23,7 +21,7 @@ com.google.android.documentsui/com.android.documentsui.LauncherActivity
 
 ## 免责声明
 
-本项目不是小米、MIUI、HyperOS 或 Google 的官方应用。  
+本项目非小米、MIUI、HyperOS 或 Google 的官方应用。  
 MIUI、HyperOS、Android 等名称归各自权利方所有。  
 不同系统版本可能会修改或移除 DocumentsUI 入口，因此不保证所有设备都可用。
 
