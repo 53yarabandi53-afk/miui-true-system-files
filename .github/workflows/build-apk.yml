@@ -1,0 +1,78 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Compile and package APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT="$SDK_ROOT/build-tools/35.0.0"
+          PLATFORM="$SDK_ROOT/platforms/android-35/android.jar"
+          mkdir -p build/classes build/dex build/gen dist
+
+          "$BT/aapt2" compile --dir app/src/main/res -o build/compiled.zip
+          "$BT/aapt2" link \
+            -o build/unsigned-res.apk \
+            --manifest app/src/main/AndroidManifest.xml \
+            -I "$PLATFORM" \
+            build/compiled.zip \
+            --java build/gen \
+            --auto-add-overlay
+
+          mapfile -d '' SOURCES < <(find app/src/main/java build/gen -type f -name '*.java' -print0)
+          javac -encoding UTF-8 -source 8 -target 8 \
+            -bootclasspath "$PLATFORM" \
+            -d build/classes "${SOURCES[@]}"
+
+          mapfile -d '' CLASSES < <(find build/classes -type f -name '*.class' -print0)
+          "$BT/d8" --min-api 23 --output build/dex "${CLASSES[@]}"
+
+          cp build/unsigned-res.apk build/unsigned.apk
+          jar uf build/unsigned.apk -C build/dex classes.dex
+          "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
+
+          keytool -genkeypair -keystore build/debug.keystore \
+            -storepass android -keypass android -alias launcher \
+            -dname "CN=MIUI True System Files,O=Community,C=CN" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+          "$BT/apksigner" sign \
+            --ks build/debug.keystore \
+            --ks-pass pass:android --key-pass pass:android \
+            --out dist/MIUI-True-System-Files.apk build/aligned.apk
+          "$BT/apksigner" verify --verbose dist/MIUI-True-System-Files.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MIUI-True-System-Files-APK
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14
